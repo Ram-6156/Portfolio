@@ -39,7 +39,7 @@
     {
       title: "ASP.NET Developer",
       company: "Tenacious Techies",
-      period: "Jan 2025 – May 2025",
+      period: "Jun 2024 – May 2025",
       type: "Full-time",
       location: "Surat, Gujarat, India",
       description:
@@ -56,29 +56,6 @@
         "Razorpay",
         "RazorpayX",
         "REST APIs",
-      ],
-    },
-    {
-      title: "Software Developer Intern",
-      company: "VSI Infotech LLP",
-      period: "Jun 2024 – Dec 2024",
-      type: "Internship",
-      location: "Surat, Gujarat, India",
-      description:
-        "Production support and debugging on payment gateway services, driven by structured logs and dashboards.",
-      highlights: [
-        "Triaged high-severity bugs by querying Serilog logs in Elasticsearch and Grafana dashboards, tracing stack traces and API payloads to isolate root causes.",
-        "Reproduced defects in staging and raised them with root-cause analysis, severity, impact, and repro steps.",
-      ],
-      stack: [
-        "ASP.NET Core",
-        "ASP.NET MVC",
-        "C#",
-        "SQL Server",
-        "Serilog",
-        "Elasticsearch",
-        "Grafana",
-        "Postman",
       ],
     },
     {
