@@ -1,374 +1,148 @@
-/* ==========================================================================
-   Ram Gheewala — Portfolio Scripts
-   Loaded with `defer`, so the DOM is parsed before this runs.
-   ========================================================================== */
 (() => {
   "use strict";
 
-  const prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
+  const VISIBLE_REQUESTS = 4;
+  const LAYERS = 5;
 
-  /* ------------------------------------------------------------------
-     Data: career roles (source of truth for the timeline section)
-     ------------------------------------------------------------------ */
-  const ROLES = [
-    {
-      title: "Junior .NET Developer",
-      company: "VSI Infotech LLP",
-      period: "Jun 2025 – Present",
-      type: "Full-time",
-      location: "Surat, Gujarat, India",
-      description:
-        "Building and maintaining multi-region pay-in / payout gateway services in ASP.NET MVC and ASP.NET Core processing ~50,000+ transactions/day.",
-      highlights: [
-        "Diagnosed and resolved high-severity production incidents across deposits, callbacks, and refunds, cutting mean resolution time by ~30%.",
-        "Designed indexing strategies and optimized stored procedures powering analytics dashboards, reducing report query latency by 40%.",
-        "Implemented .NET background services for automated payout-retry and settlement-batch processing with idempotency and failure alerting, removing manual reprocessing.",
-      ],
-      stack: [
-        "ASP.NET Core",
-        "ASP.NET MVC",
-        "C#",
-        "SQL Server",
-        "Hangfire",
-        "Clean Architecture",
-        "Idempotency",
-      ],
-    },
-    {
-      title: "ASP.NET Developer",
-      company: "Tenacious Techies",
-      period: "Jun 2024 – May 2025",
-      type: "Full-time",
-      location: "Surat, Gujarat, India",
-      description:
-        "Backend developer on FoodChow, a production food-delivery SaaS platform.",
-      highlights: [
-        "Integrated Porter, Pidge, and Uber Direct delivery providers behind a unified abstraction layer with real-time order tracking.",
-        "Built a unified refund API across Stripe, Razorpay, and RazorpayX.",
-        "Rewrote admin reporting queries, cutting execution time from 12s to under 2s.",
-      ],
-      stack: [
-        "ASP.NET Core",
-        "SQL Server",
-        "Stripe",
-        "Razorpay",
-        "RazorpayX",
-        "REST APIs",
-      ],
-    },
-    {
-      title: "ASP.NET Core Intern",
-      company: "Toshal Infotech",
-      period: "Jan 2024 – May 2024",
-      type: "Internship",
-      location: "Surat, Gujarat, India",
-      description:
-        "Built RESTful APIs in ASP.NET Core with a focus on data-access performance.",
-      highlights: [
-        "Built RESTful APIs with ASP.NET Core, PostgreSQL, Redis, and Dapper.",
-        "Built a YouTube OAuth 2.0 upload integration.",
-        "Optimized data access with stored procedures for a ~20% efficiency gain.",
-      ],
-      stack: ["ASP.NET Core", "PostgreSQL", "Redis", "Dapper", "OAuth 2.0"],
-    },
-  ];
+  // Where each stop stands along a lane; css/style.css places their labels.
+  const WALL = 0.3;
+  const CACHE = 0.6;
+  const DATABASE = 0.9;
+  // [place, height]: the work a request does at each stop it reaches.
+  const WORK = [[WALL, 0.2], [CACHE, 0.34], [DATABASE, 1]];
 
-  /* ------------------------------------------------------------------
-     Helpers
-     ------------------------------------------------------------------ */
-  const $ = (selector, scope = document) => scope.querySelector(selector);
-  const $$ = (selector, scope = document) => [
-    ...scope.querySelectorAll(selector),
-  ];
+  // Stops are [share of the time, share of the lane]: a request pauses at each check it passes.
+  const TO_DATABASE = [[0, 0], [0.3, WALL], [0.4, WALL], [0.6, CACHE], [0.7, CACHE], [1, 1]];
+  const ROUTES = {
+    loaded: { ms: 1800, stops: TO_DATABASE, label: "From database" },
+    saved: { ms: 1800, stops: TO_DATABASE, label: "Saved" },
+    cached: { ms: 1000, stops: [[0, 0], [0.5, WALL], [0.65, WALL], [1, CACHE]], label: "From cache" },
+    refused: { ms: 600, stops: [[0, 0], [1, WALL]], label: "401, not logged in" },
+  };
+  const ACTIONS = { load: "Load the page", save: "Save a change", anonymous: "Skip the login" };
 
-  const escapeHtml = (value) =>
-    String(value).replace(
-      /[&<>"']/g,
-      (ch) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[ch],
-    );
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const form = document.querySelector("#demo-form");
+  const list = document.querySelector("#demo-requests");
+  const summary = document.querySelector("#demo-summary");
+  const queries = document.querySelector("#demo-queries");
 
-  const refreshIcons = () => {
-    if (window.lucide) window.lucide.createIcons();
+  const api = createApi();
+  const sentAt = [];
+
+  const element = (tag, className, text = "") => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return el;
   };
 
-  /* ------------------------------------------------------------------
-     Footer year
-     ------------------------------------------------------------------ */
-  function initYear() {
-    const yearEl = $("#year");
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
-  }
-
-  /* ------------------------------------------------------------------
-     Mobile navigation
-     ------------------------------------------------------------------ */
-  function initMobileMenu() {
-    const btn = $("#mobile-menu-btn");
-    const menu = $("#mobile-menu");
-    if (!btn || !menu) return;
-
-    const setOpen = (open) => {
-      menu.classList.toggle("hidden", !open);
-      btn.setAttribute("aria-expanded", String(open));
-    };
-
-    btn.addEventListener("click", () =>
-      setOpen(menu.classList.contains("hidden")),
-    );
-
-    // Close the menu after choosing a section
-    $$("a", menu).forEach((link) =>
-      link.addEventListener("click", () => setOpen(false)),
-    );
-  }
-
-  /* ------------------------------------------------------------------
-     Custom cursor
-     ------------------------------------------------------------------ */
-  function initCursor() {
-    const cursor = $("#custom-cursor");
-    if (!cursor) return;
-    window.addEventListener(
-      "mousemove",
-      (e) => {
-        cursor.style.left = `${e.clientX}px`;
-        cursor.style.top = `${e.clientY}px`;
-      },
-      { passive: true },
-    );
-  }
-
-  /* ------------------------------------------------------------------
-     Haptic feedback on supported devices
-     ------------------------------------------------------------------ */
-  function initHaptics() {
-    if (!("vibrate" in navigator)) return;
-    $$(".haptic-pulse").forEach((el) =>
-      el.addEventListener("click", () => navigator.vibrate(15)),
-    );
-  }
-
-  /* ------------------------------------------------------------------
-     Career timeline
-     ------------------------------------------------------------------ */
-  function renderRoleSelectors(container) {
-    container.innerHTML = ROLES.map(
-      (role, i) => `
-        <button
-          type="button"
-          class="role-selector-card glass-card p-6 rounded-2xl cursor-pointer"
-          data-role-index="${i}"
-          aria-controls="role-detail-panel"
-        >
-          <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
-            <span class="role-period">${escapeHtml(role.period)}</span>
-            <span class="bg-slate-900 px-2 py-0.5 rounded border border-slate-800">${escapeHtml(role.type)}</span>
-          </div>
-          <h3 class="text-lg font-heading font-bold text-white">${escapeHtml(role.title)}</h3>
-          <p class="text-xs text-slate-400 font-mono">${escapeHtml(role.company)} • Surat, India</p>
-        </button>`,
-    ).join("");
-  }
-
-  function renderRoleDetail(panel, role) {
-    const highlights = role.highlights
-      .map(
-        (h) => `
-          <li class="flex items-start gap-2 text-xs text-slate-300 leading-relaxed">
-            <i data-lucide="check-circle" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
-            <span>${escapeHtml(h)}</span>
-          </li>`,
-      )
-      .join("");
-
-    const stack = role.stack
-      .map((s) => `<span class="chip chip--sm">${escapeHtml(s)}</span>`)
-      .join("");
-
-    panel.innerHTML = `
-      <div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-cyan-400 mb-1">
-          <span>${escapeHtml(role.period)}</span>
-          <span>${escapeHtml(role.location)}</span>
-        </div>
-        <h3 class="text-2xl font-heading font-bold text-white">${escapeHtml(role.title)}</h3>
-        <p class="text-sm font-mono text-slate-400">${escapeHtml(role.company)}</p>
-      </div>
-
-      <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(role.description)}</p>
-
-      <div class="space-y-3">
-        <h4 class="text-xs font-mono uppercase text-cyan-400 tracking-wider">Key Deliverables & Impact</h4>
-        <ul class="space-y-2">${highlights}</ul>
-      </div>
-
-      <div class="pt-2">
-        <h4 class="text-xs font-mono uppercase text-slate-400 tracking-wider mb-2">Technologies Used</h4>
-        <div class="flex flex-wrap gap-2">${stack}</div>
-      </div>`;
-
-    refreshIcons();
-  }
-
-  function initTimeline() {
-    const list = $("#role-selector-list");
-    const panel = $("#role-detail-panel");
-    if (!list || !panel) return;
-
-    renderRoleSelectors(list);
-    const cards = $$(".role-selector-card", list);
-
-    const selectRole = (index) => {
-      cards.forEach((card, i) => {
-        const active = i === index;
-        card.classList.toggle("is-active", active);
-        card.setAttribute("aria-pressed", String(active));
-        $(".role-period", card).classList.toggle("text-cyan-400", active);
-      });
-
-      if (prefersReducedMotion) {
-        renderRoleDetail(panel, ROLES[index]);
-        return;
-      }
-      panel.classList.add("is-switching");
-      window.setTimeout(() => {
-        renderRoleDetail(panel, ROLES[index]);
-        panel.classList.remove("is-switching");
-      }, 150);
-    };
-
-    list.addEventListener("click", (e) => {
-      const card = e.target.closest("[data-role-index]");
-      if (card) selectRole(Number(card.dataset.roleIndex));
+  function render() {
+    const rows = api.requests.map(({ action, result, arrived }, i) => {
+      const row = element("li", `request request--${arrived ? result : "waiting"}`);
+      const lane = element("div", "request__lane");
+      const canvas = element("canvas", "request__field");
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.dataset.request = i;
+      lane.append(canvas);
+      row.append(
+        element("span", "request__action", ACTIONS[action]),
+        element("span", "request__meta", `Request ${i + 1}`),
+        lane,
+        element("span", "request__status", arrived ? ROUTES[result].label : "Sending"),
+      );
+      return row;
     });
+    list.replaceChildren(...rows.slice(-VISIBLE_REQUESTS).reverse());
 
-    // Initial render without the fade
-    cards[0].classList.add("is-active");
-    cards[0].setAttribute("aria-pressed", "true");
-    $(".role-period", cards[0]).classList.add("text-cyan-400");
-    renderRoleDetail(panel, ROLES[0]);
+    const count = api.queries();
+    queries.textContent = `${count} database ${count === 1 ? "query" : "queries"}`;
+    summary.textContent = `from ${rows.length} ${rows.length === 1 ? "request" : "requests"}`;
+    paint();
   }
 
-  /* ------------------------------------------------------------------
-     Ambient particle canvas
-     ------------------------------------------------------------------ */
-  function initParticleCanvas() {
-    const canvas = $("#bg-canvas");
-    if (!canvas || prefersReducedMotion) return;
+  function position(stops, time) {
+    const next = Math.max(1, stops.findIndex(([at]) => at >= time));
+    const [fromTime, from] = stops[next - 1];
+    const [toTime, to] = stops[next];
+    return from + ((to - from) * (time - fromTime)) / (toTime - fromTime);
+  }
 
+  /* One request as a profile of the work it caused, drawn as far as it has travelled. */
+  function paintLane(canvas, now) {
+    const index = Number(canvas.dataset.request);
+    const { result, arrived } = api.requests[index];
+    const { ms, stops } = ROUTES[result];
+    const elapsed = reducedMotion.matches ? Number(arrived) : (now - sentAt[index]) / ms;
+    const time = Math.max(0, Math.min(1, elapsed));
+
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const scale = devicePixelRatio;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
     const ctx = canvas.getContext("2d");
-    const LINK_DISTANCE = 120;
-    const mouse = { x: null, y: null, radius: 150 };
-    let particles = [];
+    ctx.scale(scale, scale);
+    const style = getComputedStyle(canvas);
+    const heat = ctx.createLinearGradient(0, height, 0, 0);
+    ["cold", "warm", "hot"].forEach((name, i) => heat.addColorStop([0.12, 0.5, 0.85][i], style.getPropertyValue(`--color-${name}`)));
+    ctx.strokeStyle = heat;
+    ctx.lineWidth = 1.5;
 
-    class Particle {
-      constructor() {
-        this.x = Math.random() * canvas.width;
-        this.y = Math.random() * canvas.height;
-        this.size = Math.random() * 2 + 1;
-        this.vx = (Math.random() - 0.5) * 0.5;
-        this.vy = (Math.random() - 0.5) * 0.5;
+    const front = position(stops, time);
+    const work = (x) => WORK.reduce((sum, [at, tall]) => sum + tall * Math.exp(-(((x - at) / 0.035) ** 2)), 0);
+    for (let layer = LAYERS; layer > 0; layer--) {
+      ctx.beginPath();
+      ctx.globalAlpha = layer === LAYERS ? 1 : 0.45;
+      for (let x = 0; x <= front * width; x += 2) {
+        ctx.lineTo(x, height - 2 - (work(x / width) * (height - 6) * layer) / LAYERS);
       }
-
-      draw() {
-        ctx.fillStyle = "rgba(0, 240, 255, 0.4)";
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      update() {
-        this.x += this.vx;
-        this.y += this.vy;
-
-        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
-        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
-
-        // Push particles away from the pointer
-        if (mouse.x !== null && mouse.y !== null) {
-          const dx = mouse.x - this.x;
-          const dy = mouse.y - this.y;
-          const distance = Math.hypot(dx, dy);
-          if (distance > 0 && distance < mouse.radius) {
-            const force = (mouse.radius - distance) / mouse.radius;
-            this.x -= (dx / distance) * force * 3;
-            this.y -= (dy / distance) * force * 3;
-          }
-        }
-      }
+      ctx.stroke();
     }
-
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    const initParticles = () => {
-      const count = Math.min(Math.floor(window.innerWidth / 15), 80);
-      particles = Array.from({ length: count }, () => new Particle());
-    };
-
-    const drawLinks = () => {
-      ctx.lineWidth = 0.5;
-      for (let a = 0; a < particles.length; a++) {
-        for (let b = a + 1; b < particles.length; b++) {
-          const dist = Math.hypot(
-            particles[a].x - particles[b].x,
-            particles[a].y - particles[b].y,
-          );
-          if (dist < LINK_DISTANCE) {
-            ctx.strokeStyle = `rgba(0, 240, 255, ${1 - (dist / LINK_DISTANCE) * 0.8})`;
-            ctx.beginPath();
-            ctx.moveTo(particles[a].x, particles[a].y);
-            ctx.lineTo(particles[b].x, particles[b].y);
-            ctx.stroke();
-          }
-        }
-      }
-    };
-
-    const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawLinks();
-      particles.forEach((p) => {
-        p.update();
-        p.draw();
-      });
-      requestAnimationFrame(animate);
-    };
-
-    window.addEventListener("resize", resizeCanvas);
-    window.addEventListener(
-      "mousemove",
-      (e) => {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-      },
-      { passive: true },
-    );
-
-    resizeCanvas();
-    initParticles();
-    animate();
+    return time < 1 && !reducedMotion.matches;
   }
 
-  /* ------------------------------------------------------------------
-     Boot
-     ------------------------------------------------------------------ */
-  initYear();
-  initMobileMenu();
-  initCursor();
-  initHaptics();
-  initTimeline();
-  initParticleCanvas();
-  refreshIcons();
+  let frame = 0;
+  function paint() {
+    cancelAnimationFrame(frame);
+    const now = performance.now();
+    const moving = [...list.querySelectorAll("canvas")].filter((c) => paintLane(c, now));
+    if (moving.length) frame = requestAnimationFrame(paint);
+  }
+
+  function send(action, then) {
+    const request = api.send(action);
+    sentAt.push(performance.now());
+    render();
+    setTimeout(() => {
+      api.arrive(request);
+      render();
+      then?.();
+    }, ROUTES[request.result].ms);
+  }
+
+  new ResizeObserver(paint).observe(list);
+
+  // Once the demo is in view, three requests in turn show every outcome.
+  const intro = ["load", "load", "anonymous"];
+  const playIntro = () => intro.length && send(intro.shift(), playIntro);
+  render();
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    playIntro();
+  }, { threshold: 0.4 }).observe(list);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    intro.length = 0;
+    send(e.submitter?.value ?? "load");
+  });
+
+  const links = new Map([...document.querySelectorAll(".scale a")].map((a) => [a.hash.slice(1), a]));
+  const reading = new IntersectionObserver(
+    (entries) => entries.forEach(({ target, isIntersecting }) => links.get(target.id).toggleAttribute("aria-current", isIntersecting)),
+    { rootMargin: "-50% 0px -50% 0px" },
+  );
+  links.forEach((_, id) => reading.observe(document.getElementById(id)));
+
+  document.querySelector("#year").textContent = new Date().getFullYear();
 })();
