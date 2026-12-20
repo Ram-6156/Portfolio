@@ -754,12 +754,107 @@
             Products I've Built
           </h2>
           <p class="text-slate-400 text-sm max-w-2xl">
-            End-to-end platforms with real payment flows and business rules.
+            End-to-end platforms built around payment flows and business rules.
           </p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <!-- Project 1: Event Management System -->
+          <!-- Project 1: Payment Operations Copilot -->
+          <article
+            class="glass-card lg:col-span-2 p-8 sm:p-10 rounded-3xl border border-purple-500/30 space-y-6"
+          >
+            <div
+              class="flex items-start justify-between gap-4 border-b border-slate-800 pb-6"
+            >
+              <div>
+                <span
+                  class="text-xs font-mono text-purple-400 uppercase tracking-widest block"
+                  >AI for Payment Operations</span
+                >
+                <h3 class="text-2xl font-heading font-bold text-white mt-1">
+                  Payment Operations Copilot
+                </h3>
+              </div>
+              <div
+                class="w-12 h-12 shrink-0 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center"
+              >
+                <i data-lucide="bot" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <ul
+              class="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-3 text-xs text-slate-300 leading-relaxed"
+            >
+              <li class="flex items-start gap-2">
+                <i
+                  data-lucide="search"
+                  class="w-4 h-4 text-purple-400 shrink-0 mt-0.5"
+                ></i>
+                <span
+                  >AI assistant that finds why payments fail: an agent uses
+                  <strong>tool calling</strong> to query 50,000+ synthetic
+                  payments and <strong>RAG over runbooks</strong> to explain the
+                  cause and suggest a fix.</span
+                >
+              </li>
+              <li class="flex items-start gap-2">
+                <i
+                  data-lucide="user-check"
+                  class="w-4 h-4 text-purple-400 shrink-0 mt-0.5"
+                ></i>
+                <span
+                  ><strong>Human-in-the-loop approval:</strong> the AI can only
+                  propose payout retries; an engineer approves or rejects each
+                  one in an Angular console, and conditional updates prevent
+                  double payouts.</span
+                >
+              </li>
+              <li class="flex items-start gap-2">
+                <i
+                  data-lucide="gauge"
+                  class="w-4 h-4 text-purple-400 shrink-0 mt-0.5"
+                ></i>
+                <span
+                  ><strong>Evaluation suite</strong> of 10 cases with known
+                  answers (qwen3 10/10, llama3.1 9/10), plus an
+                  <strong>MCP server</strong> that shares its read-only tools
+                  with other AI apps.</span
+                >
+              </li>
+              <li class="flex items-start gap-2">
+                <i
+                  data-lucide="shield-check"
+                  class="w-4 h-4 text-purple-400 shrink-0 mt-0.5"
+                ></i>
+                <span
+                  >Payment backend with
+                  <strong>idempotency keys, HMAC-signed webhooks</strong>,
+                  payout retries, and 45 automated tests.</span
+                >
+              </li>
+            </ul>
+
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex flex-wrap gap-2">
+                <span class="chip chip--pill">.NET 10</span>
+                <span class="chip chip--pill">Angular</span>
+                <span class="chip chip--pill">PostgreSQL (pgvector)</span>
+                <span class="chip chip--pill">Hangfire</span>
+                <span class="chip chip--pill">Ollama</span>
+                <span class="chip chip--pill">MCP</span>
+              </div>
+              <a
+                href="https://github.com/Ram-6156/payops-copilot"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-xs font-mono text-purple-400 hover:underline flex items-center gap-1"
+              >
+                <i data-lucide="github" class="w-3.5 h-3.5"></i> View on GitHub
+              </a>
+            </div>
+          </article>
+
+          <!-- Project 2: Event Management System -->
           <article
             class="glass-card p-8 sm:p-10 rounded-3xl border border-cyan-500/30 space-y-6"
           >
@@ -815,7 +910,7 @@
             </div>
           </article>
 
-          <!-- Project 2: Content Management System -->
+          <!-- Project 3: Content Management System -->
           <article
             class="glass-card p-8 sm:p-10 rounded-3xl border border-blue-500/30 space-y-6"
           >
